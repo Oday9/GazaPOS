@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1450" viewBox="0 0 1800 1450" role="img" aria-labelledby="title description">
+  <title id="title">Gaza POS database ERD</title>
+  <desc id="description">Entity relationship diagram for categories, products, customers, invoices, invoice items, payments, and stock movements.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#285b83"/>
+    </marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #17324d; }
+      .title { font-size: 34px; font-weight: 700; }
+      .subtitle { font-size: 17px; fill: #526779; }
+      .entity { fill: #ffffff; stroke: #285b83; stroke-width: 2; rx: 12; }
+      .head { fill: #285b83; rx: 10; }
+      .name { font-size: 21px; font-weight: 700; fill: #ffffff; }
+      .field { font-size: 16px; }
+      .key { font-size: 13px; font-weight: 700; fill: #9a4c16; }
+      .rel { fill: none; stroke: #285b83; stroke-width: 2.5; marker-end: url(#arrow); }
+      .reltext { font-size: 14px; font-weight: 700; fill: #285b83; paint-order: stroke; stroke: #ffffff; stroke-width: 5; }
+    </style>
+  </defs>
+  <rect width="1800" height="1450" fill="#f4f7fa"/>
+  <text x="55" y="52" class="title">Gaza POS &amp; Debt Manager — Database ERD</text>
+  <text x="55" y="82" class="subtitle">PK = primary key • FK = foreign key • 1-to-many • nullable foreign keys are marked optional</text>
+
+  <path class="rel" d="M255 270 L255 350"/>
+  <text x="266" y="318" class="reltext">1 : 0..*</text>
+  <path class="rel" d="M280 710 L280 890"/>
+  <text x="292" y="810" class="reltext">1 : 0..*</text>
+  <path class="rel" d="M890 370 L890 490"/>
+  <text x="902" y="438" class="reltext">1 : 0..*</text>
+  <path class="rel" d="M520 470 C790 430, 1000 270, 1240 245"/>
+  <text x="820" y="360" class="reltext">1 : 0..*</text>
+  <path class="rel" d="M1130 585 L1240 585"/>
+  <text x="1150" y="570" class="reltext">1 : 0..*</text>
+  <path class="rel" d="M1130 280 C1200 320, 1170 690, 1240 690"/>
+  <text x="1150" y="410" class="reltext">1 : 0..*</text>
+
+  <g transform="translate(55 105)">
+    <rect class="entity" width="400" height="165"/>
+    <rect class="head" width="400" height="42"/>
+    <text class="name" x="16" y="28">Category</text>
+    <text class="field" x="18" y="75">id</text><text class="key" x="340" y="75">PK</text>
+    <text class="field" x="18" y="105">name</text><text class="key" x="315" y="105">UNIQUE</text>
+  </g>
+
+  <g transform="translate(55 350)">
+    <rect class="entity" width="465" height="360"/>
+    <rect class="head" width="465" height="42"/>
+    <text class="name" x="16" y="28">Product</text>
+    <text class="field" x="18" y="75">id</text><text class="key" x="405" y="75">PK</text>
+    <text class="field" x="18" y="104">name</text>
+    <text class="field" x="18" y="133">code</text><text class="key" x="355" y="133">UNIQUE</text>
+    <text class="field" x="18" y="162">category_id</text><text class="key" x="405" y="162">FK</text>
+    <text class="field" x="18" y="191">buy_price</text>
+    <text class="field" x="18" y="220">sell_price</text>
+    <text class="field" x="18" y="249">quantity</text>
+    <text class="field" x="18" y="278">unit (PIECE, KG, BOX)</text>
+    <text class="field" x="18" y="307">min_stock</text>
+    <text class="field" x="18" y="336">is_active</text>
+  </g>
+
+  <g transform="translate(55 890)">
+    <rect class="entity" width="465" height="220"/>
+    <rect class="head" width="465" height="42"/>
+    <text class="name" x="16" y="28">StockMovement</text>
+    <text class="field" x="18" y="78">id</text><text class="key" x="405" y="78">PK</text>
+    <text class="field" x="18" y="111">product_id</text><text class="key" x="405" y="111">FK</text>
+    <text class="field" x="18" y="144">quantity_change (signed)</text>
+    <text class="field" x="18" y="177">reason (SALE, RESTOCK, RETURN, ADJUST)</text>
+    <text class="field" x="18" y="205">date_time</text>
+  </g>
+
+  <g transform="translate(660 105)">
+    <rect class="entity" width="470" height="265"/>
+    <rect class="head" width="470" height="42"/>
+    <text class="name" x="16" y="28">Customer</text>
+    <text class="field" x="18" y="78">id</text><text class="key" x="410" y="78">PK</text>
+    <text class="field" x="18" y="111">name</text>
+    <text class="field" x="18" y="144">phone</text>
+    <text class="field" x="18" y="177">notes</text>
+    <text class="field" x="18" y="210">debt_balance</text>
+    <text class="field" x="18" y="243">reminder_date (nullable)</text>
+  </g>
+
+  <g transform="translate(660 490)">
+    <rect class="entity" width="470" height="325"/>
+    <rect class="head" width="470" height="42"/>
+    <text class="name" x="16" y="28">Invoice</text>
+    <text class="field" x="18" y="77">id</text><text class="key" x="410" y="77">PK</text>
+    <text class="field" x="18" y="106">number</text><text class="key" x="360" y="106">UNIQUE</text>
+    <text class="field" x="18" y="135">date_time</text>
+    <text class="field" x="18" y="164">customer_id (nullable)</text><text class="key" x="410" y="164">FK</text>
+    <text class="field" x="18" y="193">subtotal</text>
+    <text class="field" x="18" y="222">discount</text>
+    <text class="field" x="18" y="251">total</text>
+    <text class="field" x="18" y="280">payment_method (CASH, BANK, WALLET, DEBT, SPLIT)</text>
+    <text class="field" x="18" y="309">status (DONE, RETURNED)</text>
+  </g>
+
+  <g transform="translate(1240 105)">
+    <rect class="entity" width="500" height="260"/>
+    <rect class="head" width="500" height="42"/>
+    <text class="name" x="16" y="28">InvoiceItem</text>
+    <text class="field" x="18" y="77">id</text><text class="key" x="440" y="77">PK</text>
+    <text class="field" x="18" y="110">invoice_id</text><text class="key" x="440" y="110">FK</text>
+    <text class="field" x="18" y="143">product_id</text><text class="key" x="440" y="143">FK</text>
+    <text class="field" x="18" y="176">product_name (snapshot)</text>
+    <text class="field" x="18" y="209">quantity</text>
+    <text class="field" x="18" y="238">unit_price, buy_price</text>
+  </g>
+
+  <g transform="translate(1240 490)">
+    <rect class="entity" width="500" height="330"/>
+    <rect class="head" width="500" height="42"/>
+    <text class="name" x="16" y="28">Payment</text>
+    <text class="field" x="18" y="77">id</text><text class="key" x="440" y="77">PK</text>
+    <text class="field" x="18" y="106">invoice_id (nullable)</text><text class="key" x="440" y="106">FK</text>
+    <text class="field" x="18" y="135">customer_id (nullable)</text><text class="key" x="440" y="135">FK</text>
+    <text class="field" x="18" y="164">amount</text>
+    <text class="field" x="18" y="193">method (CASH, BANK, WALLET)</text>
+    <text class="field" x="18" y="222">provider_name</text>
+    <text class="field" x="18" y="251">reference_no</text>
+    <text class="field" x="18" y="280">date_time</text>
+    <text class="field" x="18" y="309">type (SALE, DEBT_PAYMENT)</text>
+  </g>
+
+  <text x="55" y="1255" class="subtitle">Relationships: Category 1—* Product; Product 1—* InvoiceItem and StockMovement; Customer 1—* Invoice and Payment;</text>
+  <text x="55" y="1285" class="subtitle">Invoice 1—* InvoiceItem and Payment. Invoice.customer_id and Payment invoice_id/customer_id are nullable.</text>
+  <text x="55" y="1330" class="subtitle">SQLite stores times as Unix epoch milliseconds. Product and invoice-item quantities support fractions for KG.</text>
+</svg>

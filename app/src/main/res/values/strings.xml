@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">غزة POS وإدارة الديون</string>
+    <string name="phase1_database_ready">قاعدة البيانات جاهزة. عدد التصنيفات: %1$d</string>
+    <string name="phase1_database_error">تعذر الوصول إلى قاعدة البيانات: %1$s</string>
+</resources>
