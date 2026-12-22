@@ -60,7 +60,7 @@
   </g>
 
   <g transform="translate(55 890)">
-    <rect class="entity" width="465" height="220"/>
+    <rect class="entity" width="465" height="250"/>
     <rect class="head" width="465" height="42"/>
     <text class="name" x="16" y="28">StockMovement</text>
     <text class="field" x="18" y="78">id</text><text class="key" x="405" y="78">PK</text>
@@ -68,6 +68,7 @@
     <text class="field" x="18" y="144">quantity_change (signed)</text>
     <text class="field" x="18" y="177">reason (SALE, RESTOCK, RETURN, ADJUST)</text>
     <text class="field" x="18" y="205">date_time</text>
+    <text class="field" x="18" y="234">note (optional adjustment reason)</text>
   </g>
 
   <g transform="translate(660 105)">

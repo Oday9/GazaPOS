@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 public final class PosDatabaseHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "gaza_pos.db";
-    public static final int DATABASE_VERSION = 1;
+    public static final int DATABASE_VERSION = 2;
 
     public static final String TABLE_CATEGORIES = "categories";
     public static final String TABLE_PRODUCTS = "products";
@@ -109,6 +109,7 @@ public final class PosDatabaseHelper extends SQLiteOpenHelper {
                 + "quantity_change REAL NOT NULL CHECK(quantity_change != 0), "
                 + "reason TEXT NOT NULL CHECK(reason IN ('SALE', 'RESTOCK', 'RETURN', 'ADJUST')), "
                 + "date_time INTEGER NOT NULL, "
+                + "note TEXT, "
                 + "FOREIGN KEY(product_id) REFERENCES " + TABLE_PRODUCTS
                 + "(id) ON UPDATE CASCADE ON DELETE RESTRICT"
                 + ")");
@@ -136,7 +137,13 @@ public final class PosDatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        throw new SQLiteException("Database migration required: " + oldVersion + " to "
-                + newVersion);
+        if (oldVersion < 2 && newVersion >= 2) {
+            db.execSQL("ALTER TABLE " + TABLE_STOCK_MOVEMENTS + " ADD COLUMN note TEXT");
+            oldVersion = 2;
+        }
+        if (oldVersion != newVersion) {
+            throw new SQLiteException("Database migration required: " + oldVersion + " to "
+                    + newVersion);
+        }
     }
 }

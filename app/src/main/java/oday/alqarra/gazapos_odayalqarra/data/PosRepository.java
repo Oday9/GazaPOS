@@ -3,6 +3,7 @@ package oday.alqarra.gazapos_odayalqarra.data;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.os.Handler;
@@ -107,8 +108,20 @@ public final class PosRepository implements AutoCloseable {
 
     public void insertProduct(Product product, WriteCallback callback) {
         ContentValues values = productValues(product);
-        executeWrite(db -> db.insertOrThrow(PosDatabaseHelper.TABLE_PRODUCTS, null, values),
-                callback);
+        executeWrite(db -> {
+            db.beginTransaction();
+            try {
+                long productId = db.insertOrThrow(PosDatabaseHelper.TABLE_PRODUCTS, null, values);
+                if (product.quantity > 0) {
+                    insertStockMovement(db, productId, product.quantity, "RESTOCK",
+                            "رصيد افتتاحي");
+                }
+                db.setTransactionSuccessful();
+                return productId;
+            } finally {
+                db.endTransaction();
+            }
+        }, callback);
     }
 
     public void updateProduct(Product product, WriteCallback callback) {
@@ -160,6 +173,97 @@ public final class PosRepository implements AutoCloseable {
         ContentValues values = stockMovementValues(movement);
         executeWrite(db -> db.insertOrThrow(PosDatabaseHelper.TABLE_STOCK_MOVEMENTS, null, values),
                 callback);
+    }
+
+    public void restockProduct(long productId, double amount, double newBuyPrice,
+                               WriteCallback callback) {
+        executeWrite(db -> {
+            requirePositive(amount, "Restock quantity");
+            requireNonNegative(newBuyPrice, "Buy price");
+            db.beginTransaction();
+            try {
+                double currentQuantity = getProductQuantity(db, productId);
+                ContentValues productValues = new ContentValues();
+                productValues.put("quantity", currentQuantity + amount);
+                productValues.put("buy_price", newBuyPrice);
+                updateProductRow(db, productId, productValues);
+                insertStockMovement(db, productId, amount, "RESTOCK", null);
+                db.setTransactionSuccessful();
+                return productId;
+            } finally {
+                db.endTransaction();
+            }
+        }, callback);
+    }
+
+    public void adjustProductStock(long productId, double newQuantity, String note,
+                                   WriteCallback callback) {
+        executeWrite(db -> {
+            requireNonNegative(newQuantity, "Stock quantity");
+            if (note == null || note.trim().isEmpty()) {
+                throw new IllegalArgumentException("Adjustment reason is required");
+            }
+            db.beginTransaction();
+            try {
+                double currentQuantity = getProductQuantity(db, productId);
+                double change = newQuantity - currentQuantity;
+                if (change == 0) {
+                    throw new IllegalArgumentException("Stock quantity has not changed");
+                }
+                ContentValues productValues = new ContentValues();
+                productValues.put("quantity", newQuantity);
+                updateProductRow(db, productId, productValues);
+                insertStockMovement(db, productId, change, "ADJUST", note.trim());
+                db.setTransactionSuccessful();
+                return productId;
+            } finally {
+                db.endTransaction();
+            }
+        }, callback);
+    }
+
+    public void seedSampleDataIfEmpty() {
+        executeWrite(db -> {
+            if (DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_CATEGORIES) > 0
+                    || DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_PRODUCTS) > 0
+                    || DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_CUSTOMERS) > 0
+                    || DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_INVOICES) > 0
+                    || DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_INVOICE_ITEMS) > 0
+                    || DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_PAYMENTS) > 0
+                    || DatabaseUtils.queryNumEntries(db, PosDatabaseHelper.TABLE_STOCK_MOVEMENTS) > 0) {
+                return 0;
+            }
+            db.beginTransaction();
+            try {
+                long foodCategory = insertCategoryRow(db, "مواد غذائية");
+                long drinksCategory = insertCategoryRow(db, "مشروبات");
+                long cleaningCategory = insertCategoryRow(db, "منظفات");
+
+                long riceId = insertProductRow(db, "أرز 1 كغم", "DEMO-001", foodCategory,
+                        4.0, 5.0, 12.0, "KG", 2.0);
+                insertProductRow(db, "مياه 1.5 لتر", "DEMO-002", drinksCategory,
+                        1.0, 1.5, 3.0, "PIECE", 3.0);
+                insertProductRow(db, "صابون", "DEMO-003", cleaningCategory,
+                        2.0, 3.0, 0.0, "PIECE", 2.0);
+
+                long customerId = insertCustomerRow(db, "أحمد الخالدي", "0591234567",
+                        "عميل تجريبي", 5.0);
+                insertCustomerRow(db, "سارة يوسف", "0561234567", "عميلة تجريبية", 0.0);
+
+                long now = System.currentTimeMillis();
+                long invoiceId = insertSampleInvoice(db, customerId, now);
+                insertSampleInvoiceItem(db, invoiceId, riceId);
+                ContentValues productValues = new ContentValues();
+                productValues.put("quantity", 11.0);
+                updateProductRow(db, riceId, productValues);
+                insertStockMovement(db, riceId, -1.0, "SALE", "بيع تجريبي");
+
+                db.setTransactionSuccessful();
+                return 1;
+            } finally {
+                db.endTransaction();
+            }
+        }, null);
     }
 
     private void updateById(String table, long id, ContentValues values, WriteCallback callback) {
@@ -302,7 +406,8 @@ public final class PosRepository implements AutoCloseable {
                 cursor.getLong(cursor.getColumnIndexOrThrow("product_id")),
                 cursor.getDouble(cursor.getColumnIndexOrThrow("quantity_change")),
                 cursor.getString(cursor.getColumnIndexOrThrow("reason")),
-                cursor.getLong(cursor.getColumnIndexOrThrow("date_time")));
+                cursor.getLong(cursor.getColumnIndexOrThrow("date_time")),
+                cursor.getString(cursor.getColumnIndexOrThrow("note")));
     }
 
     private static ContentValues productValues(Product product) {
@@ -372,7 +477,110 @@ public final class PosRepository implements AutoCloseable {
         values.put("quantity_change", movement.quantityChange);
         values.put("reason", movement.reason);
         values.put("date_time", movement.dateTime);
+        values.put("note", movement.note);
         return values;
+    }
+
+    private static double getProductQuantity(SQLiteDatabase db, long productId) {
+        try (Cursor cursor = db.query(PosDatabaseHelper.TABLE_PRODUCTS,
+                new String[]{"quantity"}, "id = ?", new String[]{String.valueOf(productId)},
+                null, null, null)) {
+            if (!cursor.moveToFirst()) {
+                throw new IllegalArgumentException("Product not found");
+            }
+            return cursor.getDouble(0);
+        }
+    }
+
+    private static void updateProductRow(SQLiteDatabase db, long productId, ContentValues values) {
+        int updated = db.update(PosDatabaseHelper.TABLE_PRODUCTS, values, "id = ?",
+                new String[]{String.valueOf(productId)});
+        if (updated == 0) {
+            throw new IllegalArgumentException("Product not found");
+        }
+    }
+
+    private static void insertStockMovement(SQLiteDatabase db, long productId, double change,
+                                            String reason, String note) {
+        ContentValues movement = new ContentValues();
+        movement.put("product_id", productId);
+        movement.put("quantity_change", change);
+        movement.put("reason", reason);
+        movement.put("date_time", System.currentTimeMillis());
+        movement.put("note", note);
+        db.insertOrThrow(PosDatabaseHelper.TABLE_STOCK_MOVEMENTS, null, movement);
+    }
+
+    private static long insertCategoryRow(SQLiteDatabase db, String name) {
+        ContentValues values = new ContentValues();
+        values.put("name", name);
+        return db.insertOrThrow(PosDatabaseHelper.TABLE_CATEGORIES, null, values);
+    }
+
+    private static long insertProductRow(SQLiteDatabase db, String name, String code,
+                                         long categoryId, double buyPrice, double sellPrice,
+                                         double quantity, String unit, double minStock) {
+        ContentValues values = new ContentValues();
+        values.put("name", name);
+        values.put("code", code);
+        values.put("category_id", categoryId);
+        values.put("buy_price", buyPrice);
+        values.put("sell_price", sellPrice);
+        values.put("quantity", quantity);
+        values.put("unit", unit);
+        values.put("min_stock", minStock);
+        values.put("is_active", 1);
+        long productId = db.insertOrThrow(PosDatabaseHelper.TABLE_PRODUCTS, null, values);
+        if (quantity > 0) {
+            insertStockMovement(db, productId, quantity, "RESTOCK", "رصيد افتتاحي");
+        }
+        return productId;
+    }
+
+    private static long insertCustomerRow(SQLiteDatabase db, String name, String phone,
+                                          String notes, double debtBalance) {
+        ContentValues values = new ContentValues();
+        values.put("name", name);
+        values.put("phone", phone);
+        values.put("notes", notes);
+        values.put("debt_balance", debtBalance);
+        return db.insertOrThrow(PosDatabaseHelper.TABLE_CUSTOMERS, null, values);
+    }
+
+    private static long insertSampleInvoice(SQLiteDatabase db, long customerId, long dateTime) {
+        ContentValues values = new ContentValues();
+        values.put("number", "DEMO-0001");
+        values.put("date_time", dateTime);
+        values.put("customer_id", customerId);
+        values.put("subtotal", 5.0);
+        values.put("discount", 0.0);
+        values.put("total", 5.0);
+        values.put("payment_method", "DEBT");
+        values.put("status", "DONE");
+        return db.insertOrThrow(PosDatabaseHelper.TABLE_INVOICES, null, values);
+    }
+
+    private static void insertSampleInvoiceItem(SQLiteDatabase db, long invoiceId, long productId) {
+        ContentValues values = new ContentValues();
+        values.put("invoice_id", invoiceId);
+        values.put("product_id", productId);
+        values.put("product_name", "أرز 1 كغم");
+        values.put("quantity", 1.0);
+        values.put("unit_price", 5.0);
+        values.put("buy_price", 4.0);
+        db.insertOrThrow(PosDatabaseHelper.TABLE_INVOICE_ITEMS, null, values);
+    }
+
+    private static void requirePositive(double value, String field) {
+        if (!Double.isFinite(value) || value <= 0) {
+            throw new IllegalArgumentException(field + " must be greater than zero");
+        }
+    }
+
+    private static void requireNonNegative(double value, String field) {
+        if (!Double.isFinite(value) || value < 0) {
+            throw new IllegalArgumentException(field + " must not be negative");
+        }
     }
 
     @Override

@@ -1,0 +1,68 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:layoutDirection="rtl"
+        android:orientation="vertical"
+        android:padding="@dimen/space_large">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/color_primary"
+            android:textSize="@dimen/text_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/pin_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_large"
+            android:text="@string/pin_enter_title"
+            android:textColor="@color/color_text"
+            android:textSize="@dimen/text_body" />
+
+        <EditText
+            android:id="@+id/pin_input"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/minimum_touch_target"
+            android:layout_marginTop="@dimen/space_medium"
+            android:hint="@string/pin_value"
+            android:inputType="numberPassword"
+            android:maxLength="4"
+            android:textAlignment="center" />
+
+        <EditText
+            android:id="@+id/pin_confirmation"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/minimum_touch_target"
+            android:layout_marginTop="@dimen/space_small"
+            android:hint="@string/pin_confirm"
+            android:inputType="numberPassword"
+            android:maxLength="4"
+            android:textAlignment="center" />
+
+        <TextView
+            android:id="@+id/pin_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_medium"
+            android:gravity="center"
+            android:textColor="@color/color_error"
+            android:textSize="@dimen/text_body" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/pin_submit"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/minimum_touch_target"
+            android:layout_marginTop="@dimen/space_medium"
+            android:text="@string/pin_submit" />
+    </LinearLayout>
+</ScrollView>

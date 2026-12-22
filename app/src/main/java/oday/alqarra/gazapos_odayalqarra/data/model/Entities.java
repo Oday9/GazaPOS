@@ -138,14 +138,16 @@ public final class Entities {
         public final double quantityChange;
         public final String reason;
         public final long dateTime;
+        public final String note;
 
         public StockMovement(long id, long productId, double quantityChange, String reason,
-                             long dateTime) {
+                             long dateTime, String note) {
             this.id = id;
             this.productId = productId;
             this.quantityChange = quantityChange;
             this.reason = reason;
             this.dateTime = dateTime;
+            this.note = note;
         }
     }
 }
